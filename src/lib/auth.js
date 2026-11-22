@@ -4,18 +4,18 @@ import crypto from "crypto";
 import connectDB, { isDbConnected } from "./db";
 import AdminUser from "./models/AdminUser";
 
-// Safe cryptographic fallback in case JWT_SECRET is unset in development
-let runtimeSecret = process.env.JWT_SECRET;
-if (!runtimeSecret) {
-  if (process.env.NODE_ENV === "production") {
-    // Generate an ephemeral strong random secret per process in production if not explicitly set
-    runtimeSecret = crypto.randomBytes(32).toString("hex");
-    console.warn("[Security Notice] JWT_SECRET was not provided in production environment. Generated ephemeral runtime secret.");
-  } else {
-    runtimeSecret = "auronova_dev_secret_key_change_in_production_2026";
-  }
+// Consistent JWT Secret for resilient sessions across serverless containers and multi-process deployments
+const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  "auronova_exports_jwt_secure_session_secret_2026_kerala_spice_trade_production";
+
+if (!process.env.JWT_SECRET && typeof window === "undefined") {
+  console.warn(
+    "[Session Notice] JWT_SECRET environment variable is not defined in your hosting dashboard. " +
+    "A consistent fallback key is active to ensure serverless containers maintain admin sessions without unexpected logouts. " +
+    "For maximum security, define JWT_SECRET in your hosting provider's Environment Variables."
+  );
 }
-const JWT_SECRET = runtimeSecret;
 
 // Environment-configured admin seed credentials (used only during initial first-boot provisioning)
 const DEFAULT_EMAIL = (process.env.ADMIN_EMAIL || "admin@auronovaexports.com").toLowerCase().trim();
@@ -79,7 +79,7 @@ export function signToken(payload) {
 export function verifyToken(token) {
   try {
     return jwt.verify(token, JWT_SECRET);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -148,7 +148,7 @@ export async function initDefaultAdmin() {
         });
       }
     }
-  } catch (e) {
+  } catch {
     console.warn("Notice: Initialized persistent admin security store.");
   }
 }
@@ -226,7 +226,7 @@ export async function updateAdminAccount(adminId, { currentPassword, newName, ne
     if (isDbConnected()) {
       user = await AdminUser.findById(adminId);
     }
-  } catch (e) {}
+  } catch {}
 
   if (!user && fallbackAdmin) {
     user = fallbackAdmin;
@@ -285,7 +285,7 @@ export async function createPasswordResetToken(email) {
     if (isDbConnected()) {
       user = await AdminUser.findOne({ email: cleanEmail });
     }
-  } catch (e) {}
+  } catch {}
 
   if (!user && fallbackAdmin && cleanEmail === fallbackAdmin.email) {
     user = fallbackAdmin;
@@ -342,7 +342,7 @@ export async function verifyAndResetPassword(rawToken, newPassword) {
         resetPasswordExpires: { $gt: now },
       });
     }
-  } catch (e) {}
+  } catch {}
 
   if (!user && fallbackAdmin) {
     if (

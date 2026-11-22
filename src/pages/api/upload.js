@@ -81,7 +81,7 @@ export default async function handler(req, res) {
     if (!ALLOWED_EXTENSIONS.has(ext)) {
       try {
         fs.unlinkSync(fileItem.filepath);
-      } catch (e) {}
+      } catch {}
       return res.status(400).json({
         success: false,
         message: "Invalid file extension. Permitted formats: PDF, DOC, DOCX, XLS, XLSX, CSV, TXT, JPG, PNG.",
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     if (fileItem.mimetype && !ALLOWED_MIME_TYPES.has(fileItem.mimetype)) {
       try {
         fs.unlinkSync(fileItem.filepath);
-      } catch (e) {}
+      } catch {}
       return res.status(400).json({
         success: false,
         message: "Invalid file MIME type. Permitted formats: PDF, Word, Excel, Plain Text, or Image files.",

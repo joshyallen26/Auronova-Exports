@@ -36,14 +36,21 @@ async function handler(req, res) {
   // Issue refreshed token with updated identity
   const refreshedToken = signToken(result.admin);
 
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const isHttps =
+    forwardedProto === "https" ||
+    req.connection?.encrypted ||
+    req.socket?.encrypted;
   const isProd = process.env.NODE_ENV === "production";
+  const shouldSetSecure = isHttps || (isProd && forwardedProto !== "http");
+
   const cookieOptions = [
     `auronova_admin_token=${refreshedToken}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
     `Max-Age=${60 * 60 * 24}`,
-    isProd ? "Secure" : "",
+    shouldSetSecure ? "Secure" : "",
   ]
     .filter(Boolean)
     .join("; ");

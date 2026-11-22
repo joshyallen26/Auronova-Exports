@@ -85,24 +85,73 @@ export default function AdminLayout({ children, title = "Admin Portal — Aurono
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [unreadEnquiries, setUnreadEnquiries] = useState(0);
 
+  // Intercept all admin API calls to automatically include localStorage Bearer token
+  useEffect(() => {
+    if (typeof window !== "undefined" && !window.__auronovaAuthPatched) {
+      window.__auronovaAuthPatched = true;
+      const originalFetch = window.fetch;
+      window.fetch = async function (input, init = {}) {
+        let url = typeof input === "string" ? input : input?.url || "";
+        if (typeof url === "string" && (url.startsWith("/api/admin") || url.startsWith("/api/upload"))) {
+          try {
+            const token = localStorage.getItem("auronova_admin_token");
+            if (token) {
+              init = init || {};
+              init.headers = init.headers || {};
+              if (init.headers instanceof Headers) {
+                if (!init.headers.has("Authorization")) {
+                  init.headers.set("Authorization", `Bearer ${token}`);
+                }
+              } else if (Array.isArray(init.headers)) {
+                init.headers.push(["Authorization", `Bearer ${token}`]);
+              } else {
+                if (!init.headers["Authorization"] && !init.headers["authorization"]) {
+                  init.headers["Authorization"] = `Bearer ${token}`;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        return originalFetch(input, init);
+      };
+    }
+  }, []);
+
   // Check authentication
   useEffect(() => {
     let isMounted = true;
 
     async function checkAuth() {
       try {
-        const res = await fetch("/api/admin/auth/me");
+        let token = null;
+        try {
+          token = localStorage.getItem("auronova_admin_token");
+        } catch (e) {}
+
+        const headers = {};
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
+        const res = await fetch("/api/admin/auth/me", { headers });
         if (!res.ok) {
-          router.replace("/admin/login");
-          return;
+          if (res.status === 401) {
+            try {
+              localStorage.removeItem("auronova_admin_token");
+            } catch (e) {}
+            router.replace("/admin/login");
+            return;
+          }
         }
         const data = await res.json();
-        if (isMounted) {
+        if (isMounted && data.authenticated) {
           setAdmin(data.admin);
           setLoading(false);
         }
       } catch (e) {
-        router.replace("/admin/login");
+        if (!admin) {
+          router.replace("/admin/login");
+        }
       }
     }
 
@@ -110,7 +159,7 @@ export default function AdminLayout({ children, title = "Admin Portal — Aurono
     return () => {
       isMounted = false;
     };
-  }, [router]);
+  }, []);
 
   // Fetch pending badge counts
   useEffect(() => {
@@ -133,6 +182,9 @@ export default function AdminLayout({ children, title = "Admin Portal — Aurono
 
   const handleLogout = async () => {
     try {
+      try {
+        localStorage.removeItem("auronova_admin_token");
+      } catch (e) {}
       await fetch("/api/admin/auth/logout", { method: "POST" });
     } finally {
       router.push("/admin/login");

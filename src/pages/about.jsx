@@ -26,37 +26,37 @@ export default function AboutPage() {
   const sourcingOrigins = Array.isArray(aboutDetails.sourcingOrigins) && aboutDetails.sourcingOrigins.length > 0
     ? aboutDetails.sourcingOrigins
     : [
-        { crop: "Malabar Black Pepper & White Pepper", origin: "Wayanad & Idukki highland estates, Kerala" },
-        { crop: "Alleppey Green Cardamom", origin: "Cardamom Hills rainforest canopy, Idukki, Kerala" },
-        { crop: "Turmeric (High Curcumin)", origin: "Alleppey (Kerala) & Erode (Tamil Nadu) agricultural belts" },
-        { crop: "Cloves, Nutmeg & Golden Mace", origin: "Central Travancore & Malabar coastal plantations" },
-        { crop: "Red Chilli & Dried Ginger", origin: "South Indian spice clusters & Cochin ginger growing belts" },
-      ];
+      { crop: "Malabar Black Pepper & White Pepper", origin: "Wayanad & Idukki highland estates, Kerala" },
+      { crop: "Alleppey Green Cardamom", origin: "Cardamom Hills rainforest canopy, Idukki, Kerala" },
+      { crop: "Turmeric (High Curcumin)", origin: "Alleppey (Kerala) & Erode (Tamil Nadu) agricultural belts" },
+      { crop: "Cloves, Nutmeg & Golden Mace", origin: "Central Travancore & Malabar coastal plantations" },
+      { crop: "Red Chilli & Dried Ginger", origin: "South Indian spice clusters & Cochin ginger growing belts" },
+    ];
 
   const exportMarkets = Array.isArray(aboutDetails.exportMarkets) && aboutDetails.exportMarkets.length > 0
     ? aboutDetails.exportMarkets
     : [
-        {
-          region: "Middle East & GCC",
-          countries: "United Arab Emirates, Saudi Arabia, Oman, Qatar, Kuwait",
-          focus: "High demand for Alleppey Green Extra Bold cardamom, whole cloves, black pepper, and golden turmeric.",
-        },
-        {
-          region: "Europe & United Kingdom",
-          countries: "Germany, United Kingdom, Netherlands, France, Italy",
-          focus: "Demand for strict physical cleanliness, moisture control, low microbiological counts, and full origin traceability.",
-        },
-        {
-          region: "North America",
-          countries: "United States, Canada",
-          focus: "Industrial food manufacturers, private label repackagers, commercial blenders, and wholesale spice distributors.",
-        },
-        {
-          region: "Southeast Asia & Asia-Pacific",
-          countries: "Singapore, Malaysia, Japan, Australia",
-          focus: "Bulk peppercorns, whole nutmeg, mace quills, and specialized blending spices.",
-        },
-      ];
+      {
+        region: "Middle East & GCC",
+        countries: "United Arab Emirates, Saudi Arabia, Oman, Qatar, Kuwait",
+        focus: "High demand for Alleppey Green Extra Bold cardamom, whole cloves, black pepper, and golden turmeric.",
+      },
+      {
+        region: "Europe & United Kingdom",
+        countries: "Germany, United Kingdom, Netherlands, France, Italy",
+        focus: "Demand for strict physical cleanliness, moisture control, low microbiological counts, and full origin traceability.",
+      },
+      {
+        region: "North America",
+        countries: "United States, Canada",
+        focus: "Industrial food manufacturers, private label repackagers, commercial blenders, and wholesale spice distributors.",
+      },
+      {
+        region: "Southeast Asia & Asia-Pacific",
+        countries: "Singapore, Malaysia, Japan, Australia",
+        focus: "Bulk peppercorns, whole nutmeg, mace quills, and specialized blending spices.",
+      },
+    ];
 
   const coreValues = [
     {

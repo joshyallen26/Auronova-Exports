@@ -31,6 +31,12 @@ export default function AdminLoginPage() {
         return;
       }
 
+      if (data.token) {
+        try {
+          localStorage.setItem("auronova_admin_token", data.token);
+        } catch (e) {}
+      }
+
       // Successful login -> route to admin dashboard
       router.push("/admin");
     } catch (err) {

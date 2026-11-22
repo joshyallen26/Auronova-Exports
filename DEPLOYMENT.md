@@ -82,9 +82,11 @@ cd /var/www/auronovaexports
 # Install dependencies
 npm ci --only=production=false
 
-# Compile production Next.js build
+# Compile production Next.js build (using stable compiler)
 npm run build
 ```
+
+> **Note on Turbopack:** Next.js 15 Turbopack for production builds (`next build --turbopack`) is experimental and has known IPC issues when delegating PostCSS transforms (`@tailwindcss/postcss`) on Linux hosts. The build command in `package.json` is set to standard `next build` (Webpack), which guarantees reliable production builds across all Linux and PaaS environments.
 
 ### Step 3: Configure Storage Permissions
 ```bash

@@ -50,15 +50,22 @@ export default async function handler(req, res) {
 
   const token = signToken(result);
 
-  // Set HTTP-Only Secure Session Cookie
+  // Set HTTP-Only Session Cookie
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const isHttps =
+    forwardedProto === "https" ||
+    req.connection?.encrypted ||
+    req.socket?.encrypted;
   const isProd = process.env.NODE_ENV === "production";
+  const shouldSetSecure = isHttps || (isProd && forwardedProto !== "http");
+
   const cookieOptions = [
     `auronova_admin_token=${token}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
     `Max-Age=${60 * 60 * 24}`, // 24 hours
-    isProd ? "Secure" : "",
+    shouldSetSecure ? "Secure" : "",
   ]
     .filter(Boolean)
     .join("; ");
