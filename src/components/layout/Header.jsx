@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Phone, Mail, ArrowRight, ShieldCheck, Globe } from "lucide-react";
+import { Menu, X, Phone, Mail, ArrowRight } from "lucide-react";
 import { navLinks } from "@/data/spices";
 import { useWebsiteData } from "@/context/WebsiteDataContext";
 
@@ -25,40 +25,7 @@ export default function Header({ onOpenQuote }) {
 
   return (
     <>
-      {/* Editorial Top Utility Bar */}
-      <div className="bg-[#24251F] text-[#FAF7F0] text-xs py-2.5 border-b border-[#3D3A30]">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1.5 text-[#D6A441] font-medium tracking-wide">
-              <ShieldCheck size={13} className="text-[#D6A441]" />
-              Government Registered Spice Exporter · Cochin Port, Kerala
-            </span>
-            <span className="hidden lg:inline-flex items-center gap-1.5 text-[#FAF7F0]/70">
-              <Globe size={12} className="text-[#D6A441]" />
-              Shipping to International Ports (FOB / CIF / CFR)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-6 text-[#FAF7F0]/80">
-            <a
-              href={`mailto:${email}`}
-              className="hidden sm:flex items-center gap-1.5 hover:text-[#D6A441] transition-colors"
-            >
-              <Mail size={12} className="text-[#D6A441]" />
-              {email}
-            </a>
-            <a
-              href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-              className="flex items-center gap-1.5 hover:text-[#D6A441] transition-colors font-medium"
-            >
-              <Phone size={12} className="text-[#D6A441]" />
-              {phone}
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Navigation Bar */}
+      {/* Main Navigation Bar (Topmost Header) */}
       <header
         className={`sticky top-0 z-40 w-full transition-all duration-300 ${
           scrolled
@@ -66,7 +33,7 @@ export default function Header({ onOpenQuote }) {
             : "bg-[#FAF7F0] border-b border-[#E8E0D2]/70 py-4"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
           {/* Official Brand Logo */}
           <Link href="/" className="flex items-center gap-3 group">
             <img

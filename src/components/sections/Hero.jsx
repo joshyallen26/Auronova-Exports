@@ -61,6 +61,8 @@ export default function Hero() {
   const [isPaused, setIsPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef(null);
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
 
   // Check for reduced motion preference
   useEffect(() => {
@@ -75,14 +77,39 @@ export default function Hero() {
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % slides.length);
-  }, []);
+  }, [slides.length]);
 
   const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
-  }, []);
+  }, [slides.length]);
 
   const goToSlide = (index) => {
     setCurrent(index);
+  };
+
+  // Touch gesture support for mobile carousel swipe
+  const handleTouchStart = (e) => {
+    if (e.targetTouches?.[0]) {
+      touchStartX.current = e.targetTouches[0].clientX;
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.targetTouches?.[0]) {
+      touchEndX.current = e.targetTouches[0].clientX;
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStartX.current || !touchEndX.current) return;
+    const diff = touchStartX.current - touchEndX.current;
+    if (diff > 45) {
+      nextSlide();
+    } else if (diff < -45) {
+      prevSlide();
+    }
+    touchStartX.current = 0;
+    touchEndX.current = 0;
   };
 
   // Automatic slide interval with pause on hover
@@ -110,6 +137,9 @@ export default function Hero() {
     <section
       ref={containerRef}
       onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       tabIndex={0}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -118,7 +148,7 @@ export default function Hero() {
       role="region"
       aria-roledescription="carousel"
       aria-label="Kerala Spices Showcase Slider"
-      className="relative w-full overflow-hidden bg-[#181914] text-[#FAF7F0] focus:outline-none min-h-[580px] sm:min-h-[640px] md:min-h-[720px] lg:min-h-[780px] flex items-center select-none"
+      className="relative w-full max-w-full overflow-hidden bg-[#181914] text-[#FAF7F0] focus:outline-none min-h-[580px] xs:min-h-[620px] sm:min-h-[660px] md:min-h-[720px] lg:min-h-[780px] flex items-center select-none"
     >
       {/* Background Slides with Cross-Fade & Subtle Motion */}
       <div className="absolute inset-0 z-0 overflow-hidden">
@@ -138,26 +168,29 @@ export default function Hero() {
               initial={reducedMotion ? {} : { scale: 1.0 }}
               animate={reducedMotion ? {} : { scale: 1.06 }}
               transition={{ duration: 7, ease: "linear" }}
-              className="w-full h-full object-cover object-center lg:object-[center_right]"
+              className="w-full h-full object-cover object-center sm:object-[center_right]"
               loading={current === 0 ? "eager" : "lazy"}
             />
           </motion.div>
         </AnimatePresence>
 
         {/* Refined Directional Vignette Overlays for 100% Text Readability */}
+        {/* Mobile all-over tint for consistent contrast on narrow portrait screens */}
+        <div className="absolute inset-0 bg-[#181914]/75 sm:bg-transparent pointer-events-none" />
+
         {/* Left-to-right gradient for desktop: heavy contrast on left, reveals gorgeous image on right */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#181914] via-[#181914]/85 sm:via-[#181914]/70 to-[#181914]/20 lg:to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#181914] via-[#181914]/85 sm:via-[#181914]/70 to-[#181914]/30 lg:to-transparent pointer-events-none" />
         
         {/* Top & bottom subtle darkening for balanced framing */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#181914]/90 via-transparent to-[#181914]/40 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#181914]/95 via-transparent to-[#181914]/50 pointer-events-none" />
         
         {/* Delicate golden accent glow in top-left */}
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#D6A441]/10 blur-[120px] pointer-events-none" />
       </div>
 
       {/* Hero Content Layer */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-16 sm:py-20 md:py-24 flex flex-col justify-center">
-        <div className="max-w-2xl lg:max-w-2xl">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 pt-10 xs:pt-12 sm:pt-20 md:pt-24 pb-28 sm:pb-24 flex flex-col justify-center">
+        <div className="max-w-2xl lg:max-w-2xl w-full">
           <AnimatePresence mode="wait">
             <motion.div
               key={slide.id}
@@ -166,14 +199,14 @@ export default function Hero() {
               exit={{ opacity: 0, y: -14 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             >
-              {/* Slide Eyebrow Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#24251F]/70 border border-[#D6A441]/40 backdrop-blur-md mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#D6A441]">
+              {/* Slide Eyebrow Badge (Fully Responsive with Natural Wrapping) */}
+              <div className="inline-flex max-w-full items-center gap-1.5 xs:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-[#24251F]/80 border border-[#D6A441]/40 backdrop-blur-md mb-4 sm:mb-5 text-[10px] xs:text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] sm:tracking-[0.16em] text-[#D6A441]">
                 <Sparkles size={12} className="text-[#D6A441] flex-shrink-0" />
-                <span className="truncate">{slide.tagline}</span>
+                <span className="leading-snug break-words">{slide.tagline}</span>
               </div>
 
-              {/* Main Headline */}
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.5rem] font-bold leading-[1.14] tracking-tight text-[#FAF7F0] mb-5">
+              {/* Main Headline (Responsive typography, no clipping) */}
+              <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-[3.5rem] font-bold leading-[1.2] sm:leading-[1.14] tracking-tight text-[#FAF7F0] mb-4 sm:mb-5 break-words">
                 {slide.headlineMain}{" "}
                 <span className="text-[#D6A441] block sm:inline italic mt-1 sm:mt-0">
                   {slide.headlineHighlight}
@@ -181,15 +214,15 @@ export default function Hero() {
               </h1>
 
               {/* Concise Supporting Description */}
-              <p className="text-sm sm:text-base md:text-lg text-[#FAF7F0]/85 font-normal leading-relaxed mb-8 max-w-xl text-balance">
+              <p className="text-xs xs:text-sm sm:text-base md:text-lg text-[#FAF7F0]/85 font-normal leading-relaxed mb-6 sm:mb-8 max-w-xl sm:text-balance">
                 {slide.description}
               </p>
 
-              {/* Exactly Two Clean CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-4">
+              {/* Responsive CTA Buttons: Stack on narrow screens, side-by-side on tablet/desktop */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
                 <Link
                   href="/products"
-                  className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 rounded-lg text-xs sm:text-sm font-semibold text-[#24251F] bg-[#D6A441] hover:bg-[#E4B85C] shadow-lg shadow-[#D6A441]/20 transition-all duration-200 group"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 rounded-lg text-xs sm:text-sm font-semibold text-[#24251F] bg-[#D6A441] hover:bg-[#E4B85C] shadow-lg shadow-[#D6A441]/20 transition-all duration-200 group text-center"
                 >
                   <span>Explore Our Spices</span>
                   <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
@@ -197,7 +230,7 @@ export default function Hero() {
 
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3.5 rounded-lg text-xs sm:text-sm font-semibold text-[#FAF7F0] bg-white/10 hover:bg-white/20 border border-white/25 hover:border-white/40 backdrop-blur-sm transition-all duration-200"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-lg text-xs sm:text-sm font-semibold text-[#FAF7F0] bg-white/10 hover:bg-white/20 border border-white/25 hover:border-white/40 backdrop-blur-sm transition-all duration-200 text-center"
                 >
                   <span>Request a Quote</span>
                 </Link>
@@ -207,32 +240,32 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Minimal Navigation Arrows (Left & Right) */}
-      <div className="absolute inset-y-0 left-3 sm:left-6 z-20 flex items-center pointer-events-none">
+      {/* Desktop / Tablet Navigation Arrows (Side) */}
+      <div className="hidden sm:flex absolute inset-y-0 left-3 md:left-6 z-20 items-center pointer-events-none">
         <button
           onClick={prevSlide}
           aria-label="Previous slide"
-          className="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#181914]/60 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/15 hover:border-[#D6A441] backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-lg active:scale-95"
+          className="pointer-events-auto w-10 h-10 md:w-11 md:h-11 rounded-full bg-[#181914]/60 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/15 hover:border-[#D6A441] backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-lg active:scale-95"
         >
           <ChevronLeft size={20} />
         </button>
       </div>
 
-      <div className="absolute inset-y-0 right-3 sm:right-6 z-20 flex items-center pointer-events-none">
+      <div className="hidden sm:flex absolute inset-y-0 right-3 md:right-6 z-20 items-center pointer-events-none">
         <button
           onClick={nextSlide}
           aria-label="Next slide"
-          className="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#181914]/60 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/15 hover:border-[#D6A441] backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-lg active:scale-95"
+          className="pointer-events-auto w-10 h-10 md:w-11 md:h-11 rounded-full bg-[#181914]/60 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/15 hover:border-[#D6A441] backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-lg active:scale-95"
         >
           <ChevronRight size={20} />
         </button>
       </div>
 
-      {/* Refined Bottom Pagination Indicators & Progress Bar */}
-      <div className="absolute bottom-6 sm:bottom-8 left-0 right-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
-          {/* Slide Indicators with Progress Line */}
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+      {/* Bottom Pagination Indicators & Mobile Controls */}
+      <div className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-0 right-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 xs:px-6 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
+          {/* Numbered Slider Indicators with Progress Bars */}
+          <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-3 flex-1 sm:flex-initial">
             {slides.map((item, index) => {
               const isActive = index === current;
               return (
@@ -241,12 +274,12 @@ export default function Hero() {
                   onClick={() => goToSlide(index)}
                   aria-label={`Go to slide ${index + 1}: ${item.shortName}`}
                   aria-current={isActive ? "true" : "false"}
-                  className={`group relative text-left py-2 px-1 transition-all ${
+                  className={`group relative text-left py-1.5 px-0.5 sm:py-2 sm:px-1 transition-all flex-1 sm:flex-initial ${
                     isActive ? "opacity-100" : "opacity-50 hover:opacity-80"
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-[#D6A441]">
+                  <div className="flex items-center gap-1 sm:gap-2 mb-1">
+                    <span className="text-[10px] sm:text-[11px] font-bold text-[#D6A441]">
                       0{index + 1}
                     </span>
                     <span className="hidden md:inline text-xs font-semibold text-[#FAF7F0] truncate max-w-[120px]">
@@ -255,7 +288,7 @@ export default function Hero() {
                   </div>
 
                   {/* Indicator Bar with Animated Progress when Active */}
-                  <div className="w-12 sm:w-16 md:w-24 h-[3px] bg-white/20 rounded-full overflow-hidden">
+                  <div className="w-full sm:w-16 md:w-24 h-[3px] bg-white/20 rounded-full overflow-hidden min-w-[24px] max-w-[50px] xs:max-w-[70px] sm:max-w-none">
                     {isActive ? (
                       <motion.div
                         key={`bar-${index}-${current}`}
@@ -276,7 +309,25 @@ export default function Hero() {
             })}
           </div>
 
-          {/* Autoplay status / Pause indicator */}
+          {/* Mobile-visible Prev / Next Arrow Buttons (Thumb-friendly & within boundaries) */}
+          <div className="flex items-center gap-1.5 sm:hidden flex-shrink-0">
+            <button
+              onClick={prevSlide}
+              aria-label="Previous slide"
+              className="w-8 h-8 rounded-full bg-[#181914]/80 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/20 hover:border-[#D6A441] flex items-center justify-center transition-all duration-200 active:scale-95 shadow-md"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              onClick={nextSlide}
+              aria-label="Next slide"
+              className="w-8 h-8 rounded-full bg-[#181914]/80 hover:bg-[#D6A441] text-[#FAF7F0] hover:text-[#24251F] border border-white/20 hover:border-[#D6A441] flex items-center justify-center transition-all duration-200 active:scale-95 shadow-md"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          {/* Autoplay status / Pause indicator (Desktop) */}
           <div className="hidden sm:flex items-center gap-3 text-[11px] text-[#FAF7F0]/60">
             <button
               onClick={() => setIsPaused((p) => !p)}
