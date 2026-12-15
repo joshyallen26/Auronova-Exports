@@ -5,6 +5,7 @@ import { initialIntegrations, initialWebsiteContent } from "@/lib/defaultData";
 
 const WebsiteDataContext = createContext({
   products: fallbackSpices,
+  catalogues: [],
   ports: fallbackPorts,
   content: {},
   integrations: initialIntegrations,
@@ -14,6 +15,7 @@ const WebsiteDataContext = createContext({
 
 export function WebsiteDataProvider({ children }) {
   const [products, setProducts] = useState(fallbackSpices);
+  const [catalogues, setCatalogues] = useState([]);
   const [ports, setPorts] = useState(fallbackPorts);
   const [content, setContent] = useState({});
   const [integrations, setIntegrations] = useState(initialIntegrations);
@@ -28,6 +30,9 @@ export function WebsiteDataProvider({ children }) {
         if (json.data) {
           if (json.data.products && json.data.products.length > 0) {
             setProducts(json.data.products);
+          }
+          if (Array.isArray(json.data.catalogues)) {
+            setCatalogues(json.data.catalogues);
           }
           if (json.data.ports && json.data.ports.length > 0) {
             setPorts(json.data.ports);
@@ -55,6 +60,7 @@ export function WebsiteDataProvider({ children }) {
     <WebsiteDataContext.Provider
       value={{
         products,
+        catalogues,
         ports,
         content,
         integrations,

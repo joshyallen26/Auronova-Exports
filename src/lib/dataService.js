@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import connectDB, { isDbConnected } from "./db";
 import Product from "./models/Product";
+import Catalogue from "./models/Catalogue";
 import Port from "./models/Port";
 import WebsiteContent from "./models/WebsiteContent";
 import SeoSetting from "./models/SeoSetting";
@@ -337,6 +338,306 @@ export async function deleteProduct(idOrSlug) {
   const store = readStore();
   store.products = store.products.filter((p) => p._id !== idOrSlug && p.slug !== idOrSlug);
   writeStore(store);
+  return { success: true };
+}
+
+// CATALOGUES API
+function serializeProduct(p) {
+  if (!p) return null;
+  return {
+    ...p,
+    _id: p._id?.toString ? p._id.toString() : p._id,
+    createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : null,
+    updatedAt: p.updatedAt ? new Date(p.updatedAt).toISOString() : null,
+  };
+}
+
+function normalizeLocalCatalogueAssetUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  if (url.startsWith("/uploads/catalogues/")) {
+    const fileName = url.slice("/uploads/catalogues/".length);
+    return `/api/catalogues/file/${fileName}`;
+  }
+  return url;
+}
+
+function serializeCatalogue(cat, resolvePublishedProductsOnly = false) {
+  if (!cat) return null;
+  const rawProducts = Array.isArray(cat.products) ? cat.products : [];
+  const populatedProducts = rawProducts
+    .filter((p) => p && typeof p === "object" && p.name)
+    .filter((p) => (!resolvePublishedProductsOnly ? true : p.status === "published"))
+    .map(serializeProduct);
+
+  const productIds = rawProducts
+    .map((p) => {
+      if (!p) return null;
+      if (typeof p === "string") return p;
+      if (p._id) return p._id.toString ? p._id.toString() : String(p._id);
+      return p.toString ? p.toString() : null;
+    })
+    .filter(Boolean);
+
+  return {
+    _id: cat._id?.toString ? cat._id.toString() : cat._id,
+    title: cat.title || "",
+    slug: cat.slug || "",
+    shortDescription: cat.shortDescription || "",
+    detailedDescription: cat.detailedDescription || "",
+    coverImage: normalizeLocalCatalogueAssetUrl(cat.coverImage || ""),
+    pdfUrl: normalizeLocalCatalogueAssetUrl(cat.pdfUrl || ""),
+    pdfFileName: cat.pdfFileName || "",
+    products: productIds,
+    productDetails: populatedProducts,
+    productCount: resolvePublishedProductsOnly ? populatedProducts.length : productIds.length,
+    sortOrder: Number(cat.sortOrder) || 0,
+    seoTitle: cat.seoTitle || "",
+    seoDescription: cat.seoDescription || "",
+    status: cat.status || "draft",
+    createdAt: cat.createdAt ? new Date(cat.createdAt).toISOString() : null,
+    updatedAt: cat.updatedAt ? new Date(cat.updatedAt).toISOString() : null,
+  };
+}
+
+function normalizeSlug(raw) {
+  return String(raw || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)+/g, "");
+}
+
+export async function getCatalogues(onlyPublished = false) {
+  try {
+    await connectDB();
+    if (isDbConnected()) {
+      const filter = onlyPublished ? { status: "published" } : {};
+      const list = await Catalogue.find(filter)
+        .populate("products")
+        .sort({ sortOrder: 1, createdAt: -1 })
+        .lean();
+      return (list || []).map((c) => serializeCatalogue(c, onlyPublished));
+    }
+  } catch (e) {
+    console.warn("DB getCatalogues error, falling back to file store:", e.message);
+  }
+
+  const store = readStore();
+  let list = Array.isArray(store.catalogues) ? store.catalogues : [];
+  if (onlyPublished) {
+    list = list.filter((c) => c.status === "published");
+  }
+
+  const allProducts = await getProducts(false);
+  const productMap = new Map();
+  for (const p of allProducts) {
+    if (p._id) productMap.set(String(p._id), p);
+    if (p.slug) productMap.set(String(p.slug), p);
+  }
+
+  return list
+    .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
+    .map((cat) => {
+      const resolved = (Array.isArray(cat.products) ? cat.products : [])
+        .map((ref) => (typeof ref === "string" ? productMap.get(ref) : ref))
+        .filter(Boolean);
+      return serializeCatalogue({ ...cat, products: resolved }, onlyPublished);
+    });
+}
+
+export async function getCatalogueByIdOrSlug(idOrSlug, onlyPublished = false) {
+  const key = String(idOrSlug || "").trim();
+  if (!key) return null;
+
+  try {
+    await connectDB();
+    if (isDbConnected()) {
+      const query = /^[0-9a-fA-F]{24}$/.test(key)
+        ? { $or: [{ _id: key }, { slug: key.toLowerCase() }] }
+        : { slug: key.toLowerCase() };
+      if (onlyPublished) {
+        query.status = "published";
+      }
+      const cat = await Catalogue.findOne(query).populate("products").lean();
+      if (cat) {
+        return serializeCatalogue(cat, onlyPublished);
+      }
+      return null;
+    }
+  } catch (e) {
+    console.warn("DB getCatalogueByIdOrSlug error, falling back to file store:", e.message);
+  }
+
+  const store = readStore();
+  const list = Array.isArray(store.catalogues) ? store.catalogues : [];
+  const found = list.find(
+    (c) => String(c._id) === key || String(c.slug).toLowerCase() === key.toLowerCase()
+  );
+  if (!found) return null;
+  if (onlyPublished && found.status !== "published") return null;
+
+  const allProducts = await getProducts(false);
+  const productMap = new Map();
+  for (const p of allProducts) {
+    if (p._id) productMap.set(String(p._id), p);
+    if (p.slug) productMap.set(String(p.slug), p);
+  }
+
+  const resolved = (Array.isArray(found.products) ? found.products : [])
+    .map((ref) => (typeof ref === "string" ? productMap.get(ref) : ref))
+    .filter(Boolean);
+
+  return serializeCatalogue({ ...found, products: resolved }, onlyPublished);
+}
+
+export async function saveCatalogue(catalogueData) {
+  const title = String(catalogueData.title || "").trim();
+  const slug = normalizeSlug(catalogueData.slug || title);
+  const currentId = catalogueData._id ? String(catalogueData._id) : null;
+
+  if (!slug) {
+    const err = new Error("A valid URL slug could not be generated from the catalogue title.");
+    err.code = "INVALID_SLUG";
+    throw err;
+  }
+
+  const rawProducts = Array.isArray(catalogueData.products)
+    ? [...new Set(catalogueData.products.map((p) => (typeof p === "object" && p?._id ? String(p._id) : String(p || ""))).filter(Boolean))]
+    : [];
+
+  const payload = {
+    title,
+    slug,
+    shortDescription: String(catalogueData.shortDescription || "").trim(),
+    detailedDescription: String(catalogueData.detailedDescription || "").trim(),
+    coverImage: String(catalogueData.coverImage || "").trim(),
+    pdfUrl: String(catalogueData.pdfUrl || "").trim(),
+    pdfFileName: String(catalogueData.pdfFileName || "").trim(),
+    sortOrder: Number.isFinite(Number(catalogueData.sortOrder)) ? Number(catalogueData.sortOrder) : 0,
+    seoTitle: String(catalogueData.seoTitle || "").trim(),
+    seoDescription: String(catalogueData.seoDescription || "").trim(),
+    status: catalogueData.status === "published" ? "published" : "draft",
+  };
+
+  try {
+    await connectDB();
+    if (isDbConnected()) {
+      // Prevent duplicate slug across different catalogues
+      const duplicateQuery = { slug };
+      if (currentId && /^[0-9a-fA-F]{24}$/.test(currentId)) {
+        duplicateQuery._id = { $ne: currentId };
+      }
+      const existingBySlug = await Catalogue.findOne(duplicateQuery).lean();
+      if (existingBySlug) {
+        const dupErr = new Error(`A catalogue with the URL slug "${slug}" already exists. Please choose a unique slug.`);
+        dupErr.code = "DUPLICATE_SLUG";
+        throw dupErr;
+      }
+
+      // Resolve product refs to valid Mongo ObjectIds
+      const validObjectIds = [];
+      for (const ref of rawProducts) {
+        if (/^[0-9a-fA-F]{24}$/.test(ref)) {
+          validObjectIds.push(ref);
+        } else {
+          const slugCandidate = ref.startsWith("prod_") ? ref.slice(5) : ref;
+          const matchedProd = await Product.findOne({ slug: slugCandidate }).select("_id").lean();
+          if (matchedProd?._id) {
+            validObjectIds.push(matchedProd._id.toString());
+          }
+        }
+      }
+
+      const dbPayload = { ...payload, products: [...new Set(validObjectIds)] };
+
+      let saved;
+      if (currentId && /^[0-9a-fA-F]{24}$/.test(currentId)) {
+        saved = await Catalogue.findByIdAndUpdate(currentId, dbPayload, {
+          new: true,
+          runValidators: true,
+        })
+          .populate("products")
+          .lean();
+      } else {
+        const created = await Catalogue.create(dbPayload);
+        saved = await Catalogue.findById(created._id).populate("products").lean();
+      }
+
+      return serializeCatalogue(saved, false);
+    }
+  } catch (e) {
+    if (e.code === "DUPLICATE_SLUG" || e.code === "INVALID_SLUG") {
+      throw e;
+    }
+    if (e.code === 11000) {
+      const dupErr = new Error(`A catalogue with the URL slug "${slug}" already exists. Please choose a unique slug.`);
+      dupErr.code = "DUPLICATE_SLUG";
+      throw dupErr;
+    }
+    console.warn("DB saveCatalogue error, falling back to file store:", e.message);
+  }
+
+  // Fallback local JSON store
+  const store = readStore();
+  if (!Array.isArray(store.catalogues)) {
+    store.catalogues = [];
+  }
+
+  const dupLocal = store.catalogues.find(
+    (c) => String(c.slug).toLowerCase() === slug && (!currentId || String(c._id) !== currentId)
+  );
+  if (dupLocal) {
+    const dupErr = new Error(`A catalogue with the URL slug "${slug}" already exists. Please choose a unique slug.`);
+    dupErr.code = "DUPLICATE_SLUG";
+    throw dupErr;
+  }
+
+  const existingIndex = currentId
+    ? store.catalogues.findIndex((c) => String(c._id) === currentId || String(c.slug) === currentId)
+    : -1;
+
+  const now = new Date().toISOString();
+  const updatedItem = {
+    _id: existingIndex >= 0 ? store.catalogues[existingIndex]._id : `cat_${Date.now()}`,
+    ...payload,
+    products: rawProducts,
+    createdAt: existingIndex >= 0 ? store.catalogues[existingIndex].createdAt : now,
+    updatedAt: now,
+  };
+
+  if (existingIndex >= 0) {
+    store.catalogues[existingIndex] = updatedItem;
+  } else {
+    store.catalogues.push(updatedItem);
+  }
+  writeStore(store);
+
+  return getCatalogueByIdOrSlug(updatedItem._id, false);
+}
+
+export async function deleteCatalogue(idOrSlug) {
+  const key = String(idOrSlug || "").trim();
+  try {
+    await connectDB();
+    if (isDbConnected()) {
+      const query = /^[0-9a-fA-F]{24}$/.test(key)
+        ? { $or: [{ _id: key }, { slug: key.toLowerCase() }] }
+        : { slug: key.toLowerCase() };
+      // Only delete the catalogue document; associated products remain untouched
+      await Catalogue.deleteOne(query);
+      return { success: true };
+    }
+  } catch (e) {
+    console.warn("DB deleteCatalogue error, falling back to file store:", e.message);
+  }
+
+  const store = readStore();
+  if (Array.isArray(store.catalogues)) {
+    store.catalogues = store.catalogues.filter(
+      (c) => String(c._id) !== key && String(c.slug).toLowerCase() !== key.toLowerCase()
+    );
+    writeStore(store);
+  }
   return { success: true };
 }
 
@@ -758,8 +1059,9 @@ export async function deleteMediaRecord(id) {
 
 // DASHBOARD STATS
 export async function getDashboardStats() {
-  const [products, ports, seo, enquiries] = await Promise.all([
+  const [products, catalogues, ports, seo, enquiries] = await Promise.all([
     getProducts(false),
+    getCatalogues(false),
     getPorts(false),
     getSeoSettings(),
     getEnquiries({}),
@@ -767,6 +1069,7 @@ export async function getDashboardStats() {
 
   const publishedProducts = products.filter((p) => p.status === "published").length;
   const draftProducts = products.filter((p) => p.status !== "published").length;
+  const publishedCatalogues = catalogues.filter((c) => c.status === "published").length;
   const newEnquiries = enquiries.filter((e) => e.status === "new").length;
 
   return {
@@ -774,6 +1077,8 @@ export async function getDashboardStats() {
     totalProducts: products.length,
     publishedProducts,
     draftProducts,
+    totalCatalogues: catalogues.length,
+    publishedCatalogues,
     totalPorts: ports.length,
     operationalPorts: ports.filter((p) => p.status?.toLowerCase().includes("operational")).length,
     totalEnquiries: enquiries.length,

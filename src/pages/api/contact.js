@@ -166,11 +166,22 @@ export default async function handler(req, res) {
             user: smtpUser,
             pass: smtpPass,
           },
+          tls: {
+            rejectUnauthorized: false,
+          },
         });
+
+        const rawFrom = process.env.SMTP_FROM || smtpUser;
+        const fromCompany = rawFrom.includes("<") && rawFrom.includes(">")
+          ? rawFrom
+          : `"Auronova Trade Portal" <${rawFrom}>`;
+        const fromBuyerAck = rawFrom.includes("<") && rawFrom.includes(">")
+          ? rawFrom
+          : `"Auronova Exports — Trade Desk" <${rawFrom}>`;
 
         // Email 1: Notification to Company Export Desk
         const companyMailOptions = {
-          from: `"Auronova Trade Portal" <${process.env.SMTP_FROM || smtpUser}>`,
+          from: fromCompany,
           to: companyEmail,
           subject: `[New Commercial RFQ] ${clientCompany} — ${selectedProducts.join(", ")}`,
           html: `
@@ -204,7 +215,7 @@ export default async function handler(req, res) {
 
         // Email 2: Confirmation Receipt to Buyer
         const buyerMailOptions = {
-          from: `"Auronova Exports — Trade Desk" <${process.env.SMTP_FROM || smtpUser}>`,
+          from: fromBuyerAck,
           to: clientEmail,
           subject: `Quotation Request Acknowledged [Ref: ${saved._id?.slice(-8) || "Export-Desk"}] — Auronova Exports`,
           html: `

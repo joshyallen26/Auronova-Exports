@@ -4,10 +4,11 @@ import { useRouter } from "next/router";
 import { ArrowRight, Search, Filter, ShieldCheck, FileText, Package, CheckCircle2, Clock } from "lucide-react";
 import { spices as defaultSpices } from "@/data/spices";
 import { useWebsiteData } from "@/context/WebsiteDataContext";
+import OurCatalogues from "@/components/sections/OurCatalogues";
 
 export default function ProductsPage() {
   const router = useRouter();
-  const { products: dynamicProducts } = useWebsiteData();
+  const { products: dynamicProducts, catalogues, loading } = useWebsiteData();
   const spices = dynamicProducts && dynamicProducts.length > 0 ? dynamicProducts : defaultSpices;
 
   const [activeCategory, setActiveCategory] = useState("all");
@@ -103,6 +104,9 @@ export default function ProductsPage() {
           </div>
         </div>
       </section>
+
+      {/* Our Catalogues Section */}
+      <OurCatalogues catalogues={catalogues} loading={loading} />
 
       {/* Product Filter & Catalogue Section */}
       <section className="py-16 lg:py-24 bg-[#FAF7F0] border-b border-[#E8E0D2]">

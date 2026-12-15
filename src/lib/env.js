@@ -47,13 +47,32 @@ export function validateServerEnv() {
   return { isValid: errors.length === 0, warnings, errors };
 }
 
+export const PRODUCTION_SITE_URL = "https://auranovaexport.com";
+
+export function getCanonicalSiteUrl() {
+  const envUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
+  // Never emit localhost or non-HTTPS URLs in canonical or XML sitemap outputs
+  if (
+    envUrl &&
+    !envUrl.includes("localhost") &&
+    !envUrl.includes("127.0.0.1") &&
+    !envUrl.includes("0.0.0.0")
+  ) {
+    return envUrl.startsWith("http://") ? envUrl.replace(/^http:\/\//, "https://") : envUrl;
+  }
+  return PRODUCTION_SITE_URL;
+}
+
 export function getSiteUrl() {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
+    const cleaned = process.env.NEXT_PUBLIC_SITE_URL.trim().replace(/\/+$/, "");
+    if (process.env.NODE_ENV !== "production" || (!cleaned.includes("localhost") && !cleaned.includes("127.0.0.1"))) {
+      return cleaned;
+    }
   }
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
-  return "http://localhost:3000";
+  return process.env.NODE_ENV === "production" ? PRODUCTION_SITE_URL : "http://localhost:3000";
 }
 

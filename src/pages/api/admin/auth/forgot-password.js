@@ -34,6 +34,10 @@ export default async function handler(req, res) {
   // Generate single-use time-limited reset token
   const resetData = await createPasswordResetToken(email);
 
+  if (!resetData) {
+    console.warn(`[Admin Auth Alert] Password reset requested for "${email}", but no administrator account exists with this email address.`);
+  }
+
   // Always return identical generic message to prevent email enumeration
   const genericSuccessMessage = "If the account is eligible, password reset instructions will be sent.";
 
@@ -56,10 +60,18 @@ export default async function handler(req, res) {
             user: smtpUser,
             pass: smtpPass,
           },
+          tls: {
+            rejectUnauthorized: false,
+          },
         });
 
+        const rawFrom = process.env.SMTP_FROM || smtpUser;
+        const fromAddress = rawFrom.includes("<") && rawFrom.includes(">")
+          ? rawFrom
+          : `"Auronova Exports Security" <${rawFrom}>`;
+
         const mailOptions = {
-          from: `"Auronova Exports Security" <${process.env.SMTP_FROM || smtpUser}>`,
+          from: fromAddress,
           to: resetData.email,
           subject: "Auronova Exports Admin — Password Reset Request",
           html: `
@@ -85,9 +97,10 @@ export default async function handler(req, res) {
           `,
         };
 
-        await transporter.sendMail(mailOptions);
+        const sendResult = await transporter.sendMail(mailOptions);
+        console.log(`[Admin Auth] Password reset email successfully sent to ${resetData.email}. MessageId: ${sendResult.messageId}`);
       } catch (err) {
-        console.warn("[Admin Auth] SMTP dispatch failed for password reset:", err.message);
+        console.error("[Admin Auth Error] SMTP dispatch failed for password reset:", err.message, err.stack);
       }
     } else {
       // SMTP not configured - report clearly in server logs without exposing to public

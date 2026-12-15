@@ -123,7 +123,7 @@ export default function AdminLoginPage() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@auronovaexports.com"
+                    placeholder="Info@auranovaexport.com"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#24251F] border border-[#3D3A30] text-sm text-[#FAF7F0] placeholder-[#FAF7F0]/30 focus:outline-none focus:ring-2 focus:ring-[#D6A441] transition-all"
                   />
                 </div>

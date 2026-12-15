@@ -18,9 +18,15 @@ if (!process.env.JWT_SECRET && typeof window === "undefined") {
 }
 
 // Environment-configured admin seed credentials (used only during initial first-boot provisioning)
-const DEFAULT_EMAIL = (process.env.ADMIN_EMAIL || "admin@auronovaexports.com").toLowerCase().trim();
+const DEFAULT_EMAIL = (process.env.ADMIN_EMAIL || "info@auranovaexport.com").toLowerCase().trim();
 const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const DEFAULT_NAME = process.env.ADMIN_NAME || "Auronova Administrator";
+
+const KNOWN_ADMIN_EMAILS = new Set([
+  DEFAULT_EMAIL,
+  "info@auranovaexport.com",
+  "admin@auronovaexports.com"
+]);
 
 // In-memory rate limiting map for IP & Email brute-force mitigation
 const rateLimitMap = new Map();
@@ -200,7 +206,7 @@ export async function verifyAdminCredentials(email, password) {
   }
 
   // Fallback credentials
-  if (fallbackAdmin && cleanEmail === fallbackAdmin.email) {
+  if (fallbackAdmin && (cleanEmail === fallbackAdmin.email || KNOWN_ADMIN_EMAILS.has(cleanEmail))) {
     const matches = await comparePassword(password, fallbackAdmin.password);
     if (matches) {
       return {
@@ -277,6 +283,7 @@ export async function updateAdminAccount(adminId, { currentPassword, newName, ne
 }
 
 export async function createPasswordResetToken(email) {
+  await initDefaultAdmin();
   const cleanEmail = (email || "").toLowerCase().trim();
   let user = null;
 
@@ -287,7 +294,7 @@ export async function createPasswordResetToken(email) {
     }
   } catch {}
 
-  if (!user && fallbackAdmin && cleanEmail === fallbackAdmin.email) {
+  if (!user && fallbackAdmin && (cleanEmail === fallbackAdmin.email || KNOWN_ADMIN_EMAILS.has(cleanEmail))) {
     user = fallbackAdmin;
   }
 
@@ -321,6 +328,7 @@ export async function createPasswordResetToken(email) {
 }
 
 export async function verifyAndResetPassword(rawToken, newPassword) {
+  await initDefaultAdmin();
   if (!rawToken) {
     return { success: false, message: "Password reset token is required." };
   }

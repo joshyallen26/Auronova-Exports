@@ -31,6 +31,7 @@ import {
   HelpCircle,
   Scale,
   ShieldCheck,
+  BookOpen,
 } from "lucide-react";
 
 const navigationGroups = [
@@ -56,6 +57,7 @@ const navigationGroups = [
     title: "CATALOGUE & CREDENTIALS",
     items: [
       { label: "Products Catalogue", href: "/admin/products", icon: Package },
+      { label: "Catalogues", href: "/admin/catalogues", icon: BookOpen },
       { label: "Export Credentials", href: "/admin/credentials", icon: ShieldCheck },
       { label: "Media Library", href: "/admin/media", icon: ImageIcon },
     ],

@@ -1,4 +1,4 @@
-import { getProducts, getPorts, getAllContent, getSeoSettings, getIntegrationSettings } from "@/lib/dataService";
+import { getProducts, getCatalogues, getPorts, getAllContent, getSeoSettings, getIntegrationSettings } from "@/lib/dataService";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -6,8 +6,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const [products, ports, content, seo, integrations] = await Promise.all([
+    const [products, catalogues, ports, content, seo, integrations] = await Promise.all([
       getProducts(true),
+      getCatalogues(true),
       getPorts(true),
       getAllContent(),
       getSeoSettings(),
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
       success: true,
       data: {
         products,
+        catalogues,
         ports,
         content,
         seo,
